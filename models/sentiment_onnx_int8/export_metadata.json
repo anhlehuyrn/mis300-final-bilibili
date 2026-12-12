@@ -1,0 +1,10 @@
+{
+  "model_id": "IDEA-CCNL/Erlangshen-RoBERTa-110M-Sentiment",
+  "fp32_size_mb": 390.38,
+  "int8_size_mb": 98.33,
+  "compression_ratio": 3.97,
+  "fp32_ms_per_msg_batch6": 23.94,
+  "int8_ms_per_msg_batch6": 15.23,
+  "speedup_ratio": 1.57,
+  "fp32_vs_int8_label_agreement": 1.0
+}

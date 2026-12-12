@@ -1,0 +1,318 @@
+{
+  "dataset_size": 180,
+  "captured_live_subset_size": 46,
+  "curated_domain_subset_size": 134,
+  "onnx_quantization_metadata": {
+    "model_id": "IDEA-CCNL/Erlangshen-RoBERTa-110M-Sentiment",
+    "fp32_size_mb": 390.38,
+    "int8_size_mb": 98.33,
+    "compression_ratio": 3.97,
+    "fp32_ms_per_msg_batch6": 23.94,
+    "int8_ms_per_msg_batch6": 15.23,
+    "speedup_ratio": 1.57,
+    "fp32_vs_int8_label_agreement": 1.0
+  },
+  "models": {
+    "snownlp_baseline": {
+      "display_name": "SnowNLP (v1 Original Baseline)",
+      "full_benchmark": {
+        "accuracy": 0.55,
+        "macro_f1": 0.5282,
+        "weighted_f1": 0.5299,
+        "per_class_f1": {
+          "Positive": 0.6567,
+          "Neutral": 0.3125,
+          "Negative": 0.6154
+        },
+        "confusion_matrix": [
+          [
+            44,
+            8,
+            8
+          ],
+          [
+            23,
+            15,
+            21
+          ],
+          [
+            7,
+            14,
+            40
+          ]
+        ]
+      },
+      "captured_live_subset": {
+        "accuracy": 0.4348,
+        "macro_f1": 0.4358,
+        "weighted_f1": 0.4322,
+        "per_class_f1": {
+          "Positive": 0.4516,
+          "Neutral": 0.4211,
+          "Negative": 0.4348
+        },
+        "confusion_matrix": [
+          [
+            7,
+            3,
+            1
+          ],
+          [
+            10,
+            8,
+            4
+          ],
+          [
+            3,
+            5,
+            5
+          ]
+        ]
+      },
+      "cpu_ms_per_msg": 1.89,
+      "throughput_msg_per_sec": 529.1
+    },
+    "tfidf_logreg_cv": {
+      "display_name": "TF-IDF (char+word) + LogReg (5-Fold CV)",
+      "full_benchmark": {
+        "accuracy": 0.8,
+        "macro_f1": 0.8002,
+        "weighted_f1": 0.7997,
+        "per_class_f1": {
+          "Positive": 0.7863,
+          "Neutral": 0.85,
+          "Negative": 0.7642
+        },
+        "confusion_matrix": [
+          [
+            46,
+            5,
+            9
+          ],
+          [
+            2,
+            51,
+            6
+          ],
+          [
+            9,
+            5,
+            47
+          ]
+        ]
+      },
+      "captured_live_subset": {
+        "accuracy": 0.6087,
+        "macro_f1": 0.5866,
+        "weighted_f1": 0.6029,
+        "per_class_f1": {
+          "Positive": 0.5714,
+          "Neutral": 0.6667,
+          "Negative": 0.5217
+        },
+        "confusion_matrix": [
+          [
+            6,
+            5,
+            0
+          ],
+          [
+            2,
+            16,
+            4
+          ],
+          [
+            2,
+            5,
+            6
+          ]
+        ]
+      },
+      "cpu_ms_per_msg": 0.042,
+      "throughput_msg_per_sec": 23809.5
+    },
+    "roberta_onnx_fp32_raw": {
+      "display_name": "Erlangshen-RoBERTa (onnx_fp32, raw)",
+      "full_benchmark": {
+        "accuracy": 0.6833,
+        "macro_f1": 0.6143,
+        "weighted_f1": 0.6178,
+        "per_class_f1": {
+          "Positive": 0.7051,
+          "Neutral": 0.2571,
+          "Negative": 0.8806
+        },
+        "confusion_matrix": [
+          [
+            55,
+            2,
+            3
+          ],
+          [
+            39,
+            9,
+            11
+          ],
+          [
+            2,
+            0,
+            59
+          ]
+        ]
+      },
+      "captured_live_subset": {
+        "accuracy": 0.5217,
+        "macro_f1": 0.5112,
+        "weighted_f1": 0.4798,
+        "per_class_f1": {
+          "Positive": 0.4828,
+          "Neutral": 0.3448,
+          "Negative": 0.7059
+        },
+        "confusion_matrix": [
+          [
+            7,
+            2,
+            2
+          ],
+          [
+            10,
+            5,
+            7
+          ],
+          [
+            1,
+            0,
+            12
+          ]
+        ]
+      },
+      "cpu_ms_per_msg": 23.057,
+      "throughput_msg_per_sec": 43.4
+    },
+    "roberta_onnx_int8_raw": {
+      "display_name": "Erlangshen-RoBERTa (onnx_int8, raw)",
+      "full_benchmark": {
+        "accuracy": 0.6778,
+        "macro_f1": 0.6113,
+        "weighted_f1": 0.6149,
+        "per_class_f1": {
+          "Positive": 0.6968,
+          "Neutral": 0.25,
+          "Negative": 0.8872
+        },
+        "confusion_matrix": [
+          [
+            54,
+            3,
+            3
+          ],
+          [
+            40,
+            9,
+            10
+          ],
+          [
+            1,
+            1,
+            59
+          ]
+        ]
+      },
+      "captured_live_subset": {
+        "accuracy": 0.5435,
+        "macro_f1": 0.54,
+        "weighted_f1": 0.5125,
+        "per_class_f1": {
+          "Positive": 0.4828,
+          "Neutral": 0.3871,
+          "Negative": 0.75
+        },
+        "confusion_matrix": [
+          [
+            7,
+            2,
+            2
+          ],
+          [
+            11,
+            6,
+            5
+          ],
+          [
+            0,
+            1,
+            12
+          ]
+        ]
+      },
+      "cpu_ms_per_msg": 15.925,
+      "throughput_msg_per_sec": 62.8
+    },
+    "roberta_onnx_int8_hybrid": {
+      "display_name": "Erlangshen-RoBERTa (onnx_int8) + Danmaku Hybrid (v2)",
+      "full_benchmark": {
+        "accuracy": 0.8944,
+        "macro_f1": 0.8913,
+        "weighted_f1": 0.8919,
+        "per_class_f1": {
+          "Positive": 0.9032,
+          "Neutral": 0.8257,
+          "Negative": 0.9449
+        },
+        "confusion_matrix": [
+          [
+            56,
+            4,
+            0
+          ],
+          [
+            8,
+            45,
+            6
+          ],
+          [
+            0,
+            1,
+            60
+          ]
+        ]
+      },
+      "captured_live_subset": {
+        "accuracy": 0.8043,
+        "macro_f1": 0.8088,
+        "weighted_f1": 0.8028,
+        "per_class_f1": {
+          "Positive": 0.8182,
+          "Neutral": 0.7805,
+          "Negative": 0.8276
+        },
+        "confusion_matrix": [
+          [
+            9,
+            2,
+            0
+          ],
+          [
+            2,
+            16,
+            4
+          ],
+          [
+            0,
+            1,
+            12
+          ]
+        ]
+      },
+      "cpu_ms_per_msg": 16.433,
+      "throughput_msg_per_sec": 60.9
+    }
+  },
+  "toxicity_detection": {
+    "positive_cases": 24,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+  }
+}

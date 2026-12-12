@@ -1,0 +1,22 @@
+# Core Web & Streaming Pipeline
+flask>=3.0,<4.0
+requests>=2.31,<3.0
+httpx>=0.27,<1.0
+python-dotenv>=1.0,<2.0
+bilibili-api-python>=17.0,<18.0
+kafka-python-ng>=2.2,<3.0
+
+# NLP, Quantized Inference (Green AI on CPU) & Analytics
+jieba>=0.42.1
+numpy>=1.26,<3.0
+onnxruntime>=1.18,<2.0
+transformers>=4.40
+tokenizers>=0.19
+
+# Optional / Evaluation & Model Export (used by scripts/export_onnx.py & scripts/evaluate_models.py)
+# torch>=2.2
+# onnx>=1.16
+# onnxscript>=0.1
+# scikit-learn>=1.4
+# matplotlib>=3.8
+# snownlp>=0.12.3

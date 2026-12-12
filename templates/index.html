@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bilibili Live Community Health & Sentiment Monitor</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts-wordcloud@2.1.0/dist/echarts-wordcloud.min.js"></script>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --surface: #1e293b;
+            --surface-alt: #263348;
+            --border: rgba(148, 163, 184, 0.16);
+            --text: #f1f5f9;
+            --muted: #94a3b8;
+            --accent: #38bdf8;
+            --green: #22c55e;
+            --amber: #f59e0b;
+            --red: #ef4444;
+            --purple: #a78bfa;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px 24px 32px;
+            line-height: 1.45;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 18px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--border);
+        }
+        .brand h1 {
+            margin: 0;
+            font-size: 1.45rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .subtitle {
+            color: var(--muted);
+            font-size: 0.88rem;
+            margin-top: 4px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 2px 9px;
+            border-radius: 999px;
+            font-size: 0.74rem;
+            font-weight: 600;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text);
+        }
+        .badge-green { background: rgba(34, 197, 94, 0.14); color: #86efac; border-color: rgba(34, 197, 94, 0.35); }
+        .badge-blue  { background: rgba(56, 189, 248, 0.14); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.35); }
+        .badge-purple { background: rgba(167, 139, 250, 0.14); color: #c4b5fd; border-color: rgba(167, 139, 250, 0.35); }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+        .mode-toggle {
+            display: inline-flex;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 3px;
+        }
+        .mode-btn {
+            border: none;
+            background: transparent;
+            color: var(--muted);
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.82rem;
+            font-weight: 600;
+            transition: 0.15s ease;
+        }
+        .mode-btn.active {
+            background: var(--accent);
+            color: #082f49;
+        }
+        .controls input {
+            padding: 8px 11px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            font-size: 0.85rem;
+            width: 210px;
+        }
+        .controls button.primary {
+            padding: 8px 14px;
+            background: var(--accent);
+            color: #082f49;
+            font-weight: 600;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+        .controls button.primary:hover { filter: brightness(1.08); }
+
+        /* Grid */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+        .main-grid {
+            display: grid;
+            grid-template-columns: repeat(12, minmax(0, 1fr));
+            gap: 16px;
+        }
+        .col-8 { grid-column: span 8; }
+        .col-6 { grid-column: span 6; }
+        .col-4 { grid-column: span 4; }
+        .col-12 { grid-column: span 12; }
+
+        @media (max-width: 1100px) {
+            .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+            .col-8, .col-6, .col-4 { grid-column: span 12; }
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 16px 18px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+        }
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .card h3 {
+            margin: 0;
+            color: var(--muted);
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+        .stat-value {
+            font-size: 2.15rem;
+            font-weight: 800;
+            margin: 6px 0 4px;
+            letter-spacing: -0.02em;
+        }
+        .stat-sub {
+            font-size: 0.8rem;
+            color: var(--muted);
+        }
+
+        /* Health bar */
+        .health-bar-bg {
+            height: 6px;
+            border-radius: 99px;
+            background: rgba(148, 163, 184, 0.2);
+            overflow: hidden;
+            margin-top: 8px;
+        }
+        .health-bar-fill {
+            height: 100%;
+            width: 75%;
+            background: var(--green);
+            transition: width 0.4s ease, background-color 0.4s ease;
+        }
+
+        /* Charts */
+        .chart-box { width: 100%; height: 260px; }
+        .chart-box-sm { width: 100%; height: 230px; }
+
+        /* Lists */
+        .rank-list { list-style: none; padding: 0; margin: 0; }
+        .rank-list li {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 7px 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.86rem;
+        }
+        .rank-list li:last-child { border-bottom: none; }
+        .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+        /* Alerts */
+        #alerts-box {
+            max-height: 230px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .alert-item {
+            padding: 9px 11px;
+            border-radius: 10px;
+            font-size: 0.83rem;
+            border-left: 4px solid var(--accent);
+            background: var(--surface-alt);
+        }
+        .alert-item.critical { border-left-color: var(--red); background: rgba(239, 68, 68, 0.12); }
+        .alert-item.warning  { border-left-color: var(--amber); background: rgba(245, 158, 11, 0.12); }
+        .alert-item.info     { border-left-color: var(--accent); background: rgba(56, 189, 248, 0.10); }
+        .alert-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.72rem;
+            color: var(--muted);
+            margin-bottom: 3px;
+            font-weight: 700;
+        }
+
+        /* Chat Stream */
+        #chat-box {
+            height: 270px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding-right: 4px;
+        }
+        .chat-row {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+            font-size: 0.86rem;
+            padding: 5px 8px;
+            border-radius: 8px;
+            background: rgba(15, 23, 42, 0.45);
+        }
+        .chat-row.toxic-row {
+            background: rgba(239, 68, 68, 0.15);
+            border: 1px solid rgba(239, 68, 68, 0.35);
+        }
+        .chat-time { color: var(--muted); font-size: 0.75rem; white-space: nowrap; }
+        .chat-user { color: #7dd3fc; font-weight: 600; font-size: 0.8rem; white-space: nowrap; }
+        .chat-text { flex: 1; word-break: break-word; }
+        .pill {
+            font-size: 0.68rem;
+            font-weight: 700;
+            padding: 1px 6px;
+            border-radius: 6px;
+            white-space: nowrap;
+        }
+        .pill-pos { background: rgba(34, 197, 94, 0.18); color: #86efac; }
+        .pill-neu { background: rgba(148, 163, 184, 0.18); color: #cbd5e1; }
+        .pill-neg { background: rgba(245, 158, 11, 0.22); color: #fcd34d; }
+        .pill-tox { background: rgba(239, 68, 68, 0.25); color: #fca5a5; }
+        .pill-sarc { background: rgba(167, 139, 250, 0.22); color: #ddd6fe; }
+
+        .status-toast {
+            position: fixed;
+            bottom: 18px;
+            right: 22px;
+            background: #0ea5e9;
+            color: #082f49;
+            padding: 10px 16px;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+            display: none;
+            z-index: 100;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div class="brand">
+            <h1>
+                <span>Community Health &amp; Sentiment Monitor</span>
+            </h1>
+            <div class="subtitle">
+                <span id="room-title">Initializing stream...</span>
+                <span id="badge-privacy" class="badge badge-green">GDPR Pseudonymized</span>
+                <span id="badge-model" class="badge badge-purple">Loading NLP...</span>
+                <span id="badge-latency" class="badge badge-blue">-- ms/msg</span>
+                <span id="badge-transport" class="badge">Transport: --</span>
+            </div>
+        </div>
+
+        <div class="controls">
+            <div class="mode-toggle" title="Switch between Offline Replay Demo and Live Bilibili WebSocket">
+                <button id="btn-replay" class="mode-btn active" onclick="setMode('replay')">Demo Replay</button>
+                <button id="btn-live" class="mode-btn" onclick="setMode('live')">Live Bilibili</button>
+            </div>
+            <input type="text" id="roomIdInput" placeholder="Live Room ID (e.g. 23755234)">
+            <button class="primary" onclick="switchRoom()">Switch Room</button>
+        </div>
+    </div>
+
+    <!-- Top KPI Row -->
+    <div class="kpi-grid">
+        <div class="card">
+            <h3>Community Health Score</h3>
+            <div id="health-score" class="stat-value" style="color: var(--green);">--</div>
+            <div id="health-label" class="stat-sub">5-min sliding window composite (0 to 100)</div>
+            <div class="health-bar-bg"><div id="health-bar" class="health-bar-fill"></div></div>
+        </div>
+
+        <div class="card">
+            <h3>Positive Sentiment Ratio</h3>
+            <div id="sentiment" class="stat-value" style="color: var(--accent);">--</div>
+            <div id="sentiment-breakdown" class="stat-sub">Pos: 0 | Neu: 0 | Neg: 0</div>
+        </div>
+
+        <div class="card">
+            <h3>Stream Velocity &amp; Traffic</h3>
+            <div id="traffic" class="stat-value">0</div>
+            <div id="traffic-sub" class="stat-sub">0.0 msgs/min • Total persisted: 0</div>
+        </div>
+
+        <div class="card">
+            <h3>Safety / Toxicity Rate</h3>
+            <div id="toxicity" class="stat-value" style="color: var(--amber);">0.0%</div>
+            <div id="toxicity-sub" class="stat-sub">0 flagged msgs • 0 unique anon users</div>
+        </div>
+    </div>
+
+    <!-- Main Dashboard Grid -->
+    <div class="main-grid">
+        <div class="card col-8">
+            <div class="card-header">
+                <h3>Historical Community Health &amp; Velocity Trend (SQLite Persisted)</h3>
+                <span id="history-count" class="stat-sub">0 snapshots</span>
+            </div>
+            <div id="trend-chart" class="chart-box"></div>
+        </div>
+
+        <div class="card col-4">
+            <div class="card-header">
+                <h3>Sentiment Polarity Distribution</h3>
+                <span class="stat-sub">5-min window</span>
+            </div>
+            <div id="donut-chart" class="chart-box"></div>
+        </div>
+
+        <div class="card col-6">
+            <div class="card-header">
+                <h3>Emerging Topics (Emoji-Filtered Word Cloud)</h3>
+                <span id="emoji-summary" class="stat-sub">Top emojis: --</span>
+            </div>
+            <div id="wordcloud" class="chart-box-sm"></div>
+        </div>
+
+        <div class="card col-6">
+            <div class="card-header">
+                <h3>Human-in-the-Loop Moderation Alerts (EWMA / Z-Score)</h3>
+                <span class="stat-sub">Advisory only (never auto-censors)</span>
+            </div>
+            <div id="alerts-box">
+                <div class="stat-sub">No anomalies detected yet. Monitoring active window...</div>
+            </div>
+        </div>
+
+        <div class="card col-8">
+            <div class="card-header">
+                <h3>Privacy-Preserving Live Danmaku Stream</h3>
+                <span class="stat-sub">UIDs pseudonymized via HMAC-SHA256</span>
+            </div>
+            <div id="chat-box"></div>
+        </div>
+
+        <div class="card col-4">
+            <div class="card-header">
+                <h3>Active Participants &amp; Color Telemetry</h3>
+                <span class="stat-sub">Pseudonymized IDs</span>
+            </div>
+            <ul id="user-list" class="rank-list" style="margin-bottom: 14px;"></ul>
+            <h3 style="margin-top: 12px; margin-bottom: 6px;">Top Danmaku Colors</h3>
+            <ul id="color-list" class="rank-list"></ul>
+        </div>
+    </div>
+
+    <div id="toast" class="status-toast"></div>
+
+    <script>
+        const wordcloudChart = echarts.init(document.getElementById('wordcloud'));
+        const trendChart = echarts.init(document.getElementById('trend-chart'));
+        const donutChart = echarts.init(document.getElementById('donut-chart'));
+
+        // Stable deterministic color palette for Word Cloud (prevents per-second flickering!)
+        const PALETTE = ['#38bdf8', '#22c55e', '#a78bfa', '#f59e0b', '#f472b6', '#2dd4bf', '#60a5fa', '#fb923c'];
+        let lastKeywordSignature = '';
+
+        function hashColor(word) {
+            let h = 0;
+            for (let i = 0; i < word.length; i++) {
+                h = ((h << 5) - h) + word.charCodeAt(i);
+                h |= 0;
+            }
+            return PALETTE[Math.abs(h) % PALETTE.length];
+        }
+
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.style.display = 'block';
+            setTimeout(() => { el.style.display = 'none'; }, 3000);
+        }
+
+        function formatTimestampMs(ts) {
+            if (!ts) return '--:--:--';
+            // Correctly handle both milliseconds (13 digits) and seconds (10 digits)
+            const ms = ts > 1e11 ? ts : ts * 1000;
+            const d = new Date(ms);
+            return isNaN(d.getTime()) ? '--:--:--' : d.toLocaleTimeString();
+        }
+
+        function safeHexColor(hex) {
+            return /^#[0-9A-Fa-f]{6}$/.test(hex || '') ? hex : '#E2E8F0';
+        }
+
+        function updateModeButtons(mode) {
+            document.getElementById('btn-replay').classList.toggle('active', mode === 'replay');
+            document.getElementById('btn-live').classList.toggle('active', mode === 'live');
+        }
+
+        function fetchStats() {
+            fetch('/stats')
+                .then(r => r.json())
+                .then(data => {
+                    document.getElementById('room-title').textContent = data.room_title || 'Stream Monitor';
+                    document.getElementById('badge-model').textContent = data.nlp_model || 'NLP Ready';
+                    document.getElementById('badge-latency').textContent = `${(data.inference_ms_per_msg || 0).toFixed(2)} ms/msg`;
+                    document.getElementById('badge-transport').textContent = `Transport: ${data.transport || 'local'}`;
+                    updateModeButtons(data.stream_mode || 'replay');
+
+                    // 1. Community Health Score
+                    const score = Number(data.health_score ?? 75);
+                    const scoreEl = document.getElementById('health-score');
+                    const barEl = document.getElementById('health-bar');
+                    scoreEl.textContent = `${score.toFixed(1)} / 100`;
+                    barEl.style.width = `${Math.max(0, Math.min(100, score))}%`;
+                    let healthColor = '#22c55e';
+                    let healthLabel = 'Healthy constructive discourse';
+                    if (score < 45) { healthColor = '#ef4444'; healthLabel = 'Elevated hostility: moderator review advised'; }
+                    else if (score < 65) { healthColor = '#f59e0b'; healthLabel = 'Mixed or tense community mood'; }
+                    scoreEl.style.color = healthColor;
+                    barEl.style.backgroundColor = healthColor;
+                    document.getElementById('health-label').textContent = healthLabel;
+
+                    // 2. Sentiment KPI & Donut
+                    document.getElementById('sentiment').textContent = data.sentiment_index || '0.0%';
+                    const sc = data.sentiment_counts || { Positive: 0, Neutral: 0, Negative: 0 };
+                    document.getElementById('sentiment-breakdown').textContent =
+                        `Pos: ${sc.Positive || 0} | Neu: ${sc.Neutral || 0} | Neg: ${sc.Negative || 0}`;
+
+                    donutChart.setOption({
+                        tooltip: { trigger: 'item' },
+                        legend: { bottom: 0, textStyle: { color: '#94a3b8', fontSize: 11 } },
+                        series: [{
+                            name: 'Sentiment',
+                            type: 'pie',
+                            radius: ['48%', '74%'],
+                            center: ['50%', '44%'],
+                            label: { show: false },
+                            data: [
+                                { value: sc.Positive || 0, name: 'Positive', itemStyle: { color: '#22c55e' } },
+                                { value: sc.Neutral || 0, name: 'Neutral', itemStyle: { color: '#64748b' } },
+                                { value: sc.Negative || 0, name: 'Negative', itemStyle: { color: '#f59e0b' } }
+                            ]
+                        }]
+                    });
+
+                    // 3. Velocity & Traffic
+                    document.getElementById('traffic').textContent = data.hourly_traffic ?? 0;
+                    document.getElementById('traffic-sub').textContent =
+                        `${(data.msg_rate_per_min || 0).toFixed(1)} msgs/min • Persisted total: ${data.total_traffic ?? 0}`;
+
+                    // 4. Safety / Toxicity
+                    const toxPct = ((data.toxicity_ratio || 0) * 100).toFixed(1);
+                    const toxEl = document.getElementById('toxicity');
+                    toxEl.textContent = `${toxPct}%`;
+                    toxEl.style.color = Number(toxPct) >= 12 ? '#ef4444' : (Number(toxPct) >= 5 ? '#f59e0b' : '#22c55e');
+                    document.getElementById('toxicity-sub').textContent =
+                        `${data.toxic_count || 0} flagged msgs • ${data.unique_users || 0} unique anon users`;
+
+                    // 5. Emoji summary
+                    const emojis = data.top_emojis || [];
+                    document.getElementById('emoji-summary').textContent = emojis.length
+                        ? 'Top emojis: ' + emojis.slice(0, 4).map(([e, c]) => `[${e}]×${c}`).join(' ')
+                        : 'Top emojis: none in window';
+
+                    // 6. Word Cloud (only re-render when keywords actually change -> zero flicker!)
+                    const kw = data.top_10_keywords || [];
+                    const sig = JSON.stringify(kw);
+                    if (sig !== lastKeywordSignature) {
+                        lastKeywordSignature = sig;
+                        wordcloudChart.setOption({
+                            series: [{
+                                type: 'wordCloud',
+                                shape: 'circle',
+                                left: 'center',
+                                top: 'center',
+                                width: '96%',
+                                height: '94%',
+                                sizeRange: [13, 44],
+                                rotationRange: [-25, 25],
+                                rotationStep: 25,
+                                gridSize: 8,
+                                drawOutOfBound: false,
+                                textStyle: {
+                                    fontFamily: 'Inter, Segoe UI, sans-serif',
+                                    fontWeight: 'bold',
+                                    color: params => hashColor(params.name || '')
+                                },
+                                data: kw.map(([name, value]) => ({ name, value }))
+                            }]
+                        });
+                    }
+
+                    // 7. Alerts Feed (XSS-safe DOM creation)
+                    const alertsBox = document.getElementById('alerts-box');
+                    const alerts = data.alerts || [];
+                    alertsBox.replaceChildren();
+                    if (alerts.length === 0) {
+                        const empty = document.createElement('div');
+                        empty.className = 'stat-sub';
+                        empty.textContent = 'No anomalies detected yet. Monitoring active sliding window...';
+                        alertsBox.appendChild(empty);
+                    } else {
+                        alerts.forEach(a => {
+                            const div = document.createElement('div');
+                            div.className = `alert-item ${a.severity || 'info'}`;
+                            const meta = document.createElement('div');
+                            meta.className = 'alert-meta';
+                            const left = document.createElement('span');
+                            left.textContent = a.alert_type || 'ALERT';
+                            const right = document.createElement('span');
+                            right.textContent = a.ts_iso || '';
+                            meta.append(left, right);
+                            const body = document.createElement('div');
+                            body.textContent = a.message || '';
+                            div.append(meta, body);
+                            alertsBox.appendChild(div);
+                        });
+                    }
+
+                    // 8. Top Pseudonymized Users (XSS-safe)
+                    const userList = document.getElementById('user-list');
+                    userList.replaceChildren();
+                    (data.top_10_users || []).slice(0, 5).forEach(([userHash, count]) => {
+                        const li = document.createElement('li');
+                        const span = document.createElement('span');
+                        span.className = 'mono';
+                        span.textContent = userHash;
+                        const b = document.createElement('b');
+                        b.style.color = '#38bdf8';
+                        b.textContent = String(count);
+                        li.append(span, b);
+                        userList.appendChild(li);
+                    });
+
+                    // 9. Color Telemetry (XSS-safe)
+                    const colorList = document.getElementById('color-list');
+                    colorList.replaceChildren();
+                    Object.entries(data.color_distribution || {})
+                        .sort((a, b) => b[1] - a[1])
+                        .slice(0, 4)
+                        .forEach(([hex, count]) => {
+                            const safeHex = safeHexColor(hex);
+                            const li = document.createElement('li');
+                            const wrap = document.createElement('span');
+                            wrap.style.display = 'inline-flex';
+                            wrap.style.alignItems = 'center';
+                            const dot = document.createElement('span');
+                            dot.style.cssText = `width:13px;height:13px;border-radius:50%;margin-right:8px;border:1px solid #64748b;background:${safeHex};`;
+                            const code = document.createElement('span');
+                            code.className = 'mono';
+                            code.textContent = safeHex;
+                            wrap.append(dot, code);
+                            const b = document.createElement('b');
+                            b.textContent = String(count);
+                            li.append(wrap, b);
+                            colorList.appendChild(li);
+                        });
+
+                    // 10. Live Chat Feed (XSS-safe textContent + fixed ms timestamps!)
+                    const chatBox = document.getElementById('chat-box');
+                    const wasNearBottom = (chatBox.scrollHeight - chatBox.scrollTop - chatBox.clientHeight) < 30;
+                    chatBox.replaceChildren();
+                    (data.recent_chat || []).forEach(msg => {
+                        const row = document.createElement('div');
+                        row.className = msg.is_toxic ? 'chat-row toxic-row' : 'chat-row';
+
+                        const timeSpan = document.createElement('span');
+                        timeSpan.className = 'chat-time mono';
+                        timeSpan.textContent = `[${formatTimestampMs(msg.timestamp)}]`;
+
+                        const userSpan = document.createElement('span');
+                        userSpan.className = 'chat-user mono';
+                        userSpan.textContent = `${msg.user_hash || 'anon'}:`;
+
+                        const textSpan = document.createElement('span');
+                        textSpan.className = 'chat-text';
+                        const safeCol = safeHexColor(msg.color);
+                        textSpan.style.color = safeCol.toUpperCase() === '#FFFFFF' ? '#f1f5f9' : safeCol;
+                        textSpan.textContent = msg.content || '';
+
+                        row.append(timeSpan, userSpan, textSpan);
+
+                        if (msg.is_toxic) {
+                            const p = document.createElement('span');
+                            p.className = 'pill pill-tox';
+                            p.textContent = 'TOXIC';
+                            row.appendChild(p);
+                        } else if (msg.sentiment) {
+                            const p = document.createElement('span');
+                            const s = msg.sentiment;
+                            p.className = s === 'Positive' ? 'pill pill-pos' : (s === 'Negative' ? 'pill pill-neg' : 'pill pill-neu');
+                            p.textContent = s.toUpperCase();
+                            row.appendChild(p);
+                        }
+                        if (msg.is_sarcastic_cue) {
+                            const sp = document.createElement('span');
+                            sp.className = 'pill pill-sarc';
+                            sp.textContent = 'SARCASM?';
+                            row.appendChild(sp);
+                        }
+
+                        chatBox.appendChild(row);
+                    });
+
+                    if (wasNearBottom) {
+                        chatBox.scrollTop = chatBox.scrollHeight;
+                    }
+                })
+                .catch(() => {});
+        }
+
+        function fetchHistory() {
+            fetch('/history?limit=60')
+                .then(r => r.json())
+                .then(payload => {
+                    const pts = payload.points || [];
+                    document.getElementById('history-count').textContent = `${pts.length} snapshots`;
+                    const labels = pts.map(p => (p.ts_iso || '').slice(11, 19));
+                    const healthVals = pts.map(p => p.health_score);
+                    const rateVals = pts.map(p => p.msg_rate_per_min);
+
+                    trendChart.setOption({
+                        tooltip: { trigger: 'axis' },
+                        legend: { top: 0, textStyle: { color: '#94a3b8', fontSize: 11 } },
+                        grid: { left: 42, right: 44, top: 32, bottom: 26 },
+                        xAxis: {
+                            type: 'category',
+                            data: labels,
+                            axisLabel: { color: '#94a3b8', fontSize: 10 },
+                            axisLine: { lineStyle: { color: '#334155' } }
+                        },
+                        yAxis: [
+                            {
+                                type: 'value',
+                                name: 'Health',
+                                min: 0,
+                                max: 100,
+                                nameTextStyle: { color: '#94a3b8', fontSize: 10 },
+                                axisLabel: { color: '#94a3b8', fontSize: 10 },
+                                splitLine: { lineStyle: { color: 'rgba(148,163,184,0.12)' } }
+                            },
+                            {
+                                type: 'value',
+                                name: 'Msgs/m',
+                                min: 0,
+                                nameTextStyle: { color: '#94a3b8', fontSize: 10 },
+                                axisLabel: { color: '#94a3b8', fontSize: 10 },
+                                splitLine: { show: false }
+                            }
+                        ],
+                        series: [
+                            {
+                                name: 'Health Score',
+                                type: 'line',
+                                smooth: true,
+                                yAxisIndex: 0,
+                                data: healthVals,
+                                itemStyle: { color: '#22c55e' },
+                                areaStyle: { color: 'rgba(34, 197, 94, 0.14)' }
+                            },
+                            {
+                                name: 'Velocity (msgs/min)',
+                                type: 'bar',
+                                yAxisIndex: 1,
+                                data: rateVals,
+                                barMaxWidth: 14,
+                                itemStyle: { color: 'rgba(56, 189, 248, 0.55)', borderRadius: [4, 4, 0, 0] }
+                            }
+                        ]
+                    });
+                })
+                .catch(() => {});
+        }
+
+        function switchRoom() {
+            const id = document.getElementById('roomIdInput').value.trim();
+            if (!id) return showToast('Please enter a Bilibili Room ID');
+            fetch('/switch_room', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ room_id: id })
+            })
+            .then(r => r.json())
+            .then(data => showToast(data.message || 'Switching room...'));
+        }
+
+        function setMode(mode) {
+            fetch('/set_mode', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ mode })
+            })
+            .then(r => r.json())
+            .then(data => {
+                updateModeButtons(mode);
+                showToast(data.message || `Mode: ${mode}`);
+            });
+        }
+
+        setInterval(fetchStats, 1000);
+        setInterval(fetchHistory, 4000);
+        fetchStats();
+        fetchHistory();
+
+        window.addEventListener('resize', () => {
+            wordcloudChart.resize();
+            trendChart.resize();
+            donutChart.resize();
+        });
+    </script>
+</body>
+</html>

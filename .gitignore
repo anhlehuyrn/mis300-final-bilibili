@@ -1,0 +1,42 @@
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+
+# Runtime & transient state files
+local_danmaku.json
+processing_danmaku.json
+realtime_stats.json
+realtime_stats.json.tmp
+recent_chat.json
+recent_chat.json.tmp
+recent_chat_enriched.json
+recent_chat_enriched.json.tmp
+analysis_log.json
+room_info.json
+room_id.txt
+mode.txt
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Large exported ONNX/model weights (regenerated via scripts/export_onnx.py)
+models/**/*.onnx
+models/**/*.bin
+models/**/*.safetensors
+models/**/*.pt
+
+# Secrets & IDE
+.env
+.vscode/
+.idea/
+.idx/
+.DS_Store
+Thumbs.db
